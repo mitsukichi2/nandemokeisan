@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>マネー価値・双方向シミュレーター</title>
+    <style>
+        :root { --primary: #3498db; --secondary: #e67e22; --bg: #f8f9fa; }
+        body { font-family: sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 480px; width: 100%; }
+        .tabs { display: flex; margin-bottom: 25px; background: #eee; border-radius: 10px; padding: 5px; }
+        .tab { flex: 1; text-align: center; padding: 10px; cursor: pointer; border-radius: 8px; font-size: 14px; font-weight: bold; transition: 0.3s; }
+        .tab.active { background: white; color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #444; }
+        input, select { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; font-size: 16px; }
+        .calc-btn { width: 100%; padding: 16px; background: var(--primary); color: white; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        #resultBox { margin-top: 25px; padding: 20px; border-radius: 15px; display: none; text-align: center; }
+        .val-display { font-size: 36px; font-weight: bold; margin: 10px 0; display: block; }
+        .comparison-msg { font-size: 14px; color: #555; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2 id="mainTitle" style="text-align: center; margin-top: 0;">💰 昔の1万円は今いくら？</h2>
+    
+    <div class="tabs">
+        <div class="tab active" onclick="switchMode('forward')">昔を今に直す</div>
+        <div class="tab" onclick="switchMode('backward')">今を昔に直す</div>
+    </div>
+
+    <div class="input-group">
+        <label id="amtLabel">当時の金額 (円)</label>
+        <input type="number" id="inputAmt" value="10000">
+    </div>
+
+    <div class="input-group">
+        <label id="yearLabel">何年の価値と比較する？</label>
+        <select id="selectYear"></select>
+    </div>
+
+    <button class="calc-btn" onclick="performCalculation()">計算実行！</button>
+
+    <div id="resultBox">
+        <span id="resTitle" style="font-size: 14px;">結果</span>
+        <span class="val-display" id="resVal">¥0</span>
+        <p class="comparison-msg" id="resMsg"></p>
+    </div>
+</div>
+
+<script>
+    let mode = 'forward'; // forward: 昔→今, backward: 今→昔
+    const cpiData = {
+        1970:3.32, 1971:3.12, 1972:3.00, 1973:2.68, 1974:2.18, 1975:1.95, 1976:1.79, 1977:1.66, 1978:1.60, 1979:1.54,
+        1980:1.43, 1981:1.37, 1982:1.33, 1983:1.31, 1984:1.28, 1985:1.26, 1986:1.25, 1987:1.25, 1988:1.24, 1989:1.21,
+        1990:1.17, 1991:1.14, 1992:1.12, 1993:1.11, 1994:1.10, 1995:1.10, 1996:1.10, 1997:1.08, 1998:1.07, 1999:1.08,
+        2000:1.08, 2001:1.09, 2002:1.10, 2003:1.11, 2004:1.11, 2005:1.11, 2006:1.10, 2007:1.10, 2008:1.09, 2009:1.10,
+        2010:1.11, 2011:1.11, 2012:1.11, 2013:1.11, 2014:1.08, 2015:1.07, 2016:1.07, 2017:1.07, 2018:1.06, 2019:1.05,
+        2020:1.05, 2021:1.05, 2022:1.03, 2023:1.00, 2024:0.98, 2025:1.00
+    };
+
+    const sel = document.getElementById('selectYear');
+    for(let y=2025; y>=1970; y--) {
+        const opt = document.createElement('option');
+        opt.value = y; opt.text = y + '年';
+        sel.appendChild(opt);
+    }
+
+    function switchMode(m) {
+        mode = m;
+        const tabs = document.querySelectorAll('.tab');
+        tabs[0].classList.toggle('active', mode === 'forward');
+        tabs[1].classList.toggle('active', mode === 'backward');
+        
+        document.getElementById('mainTitle').innerText = mode === 'forward' ? '💰 昔の価値を今の金額に' : '📉 今の価値を昔の金額に';
+        document.getElementById('amtLabel').innerText = mode === 'forward' ? '当時の金額 (円)' : '今の金額 (円)';
+        document.getElementById('resultBox').style.display = 'none';
+        document.querySelector('.calc-btn').style.background = mode === 'forward' ? '#3498db' : '#e67e22';
+    }
+
+    function performCalculation() {
+        const amt = Number(document.getElementById('inputAmt').value);
+        const year = document.getElementById('selectYear').value;
+        const factor = cpiData[year];
+        let result = 0;
+        let msg = "";
+
+        if (mode === 'forward') {
+            result = Math.round(amt * factor);
+            document.getElementById('resTitle').innerText = `${year}年の${amt.toLocaleString()}円は、今の...`;
+            document.getElementById('resVal').style.color = '#3498db';
+            msg = `当時は今の約${factor}倍の買い物パワーがありました。今の${result.toLocaleString()}円と同じ価値です！`;
+        } else {
+            result = Math.round(amt / factor);
+            const loss = amt - result;
+            document.getElementById('resTitle').innerText = `今の${amt.toLocaleString()}円は、${year}年の...`;
+            document.getElementById('resVal').style.color = '#e67e22';
+            msg = `物価が上がった分、価値が目減りしています。${year}年当時の${result.toLocaleString()}円分しか買えません。実質${loss.toLocaleString()}円分しぼみました。`;
+        }
+
+        document.getElementById('resVal').innerText = "約 " + result.toLocaleString() + " 円";
+        document.getElementById('resMsg').innerHTML = msg;
+        document.getElementById('resultBox').style.display = 'block';
+        document.getElementById('resultBox').style.background = mode === 'forward' ? '#ebf5fb' : '#fef5e7';
+    }
+</script>
+
+</body>
+</html>
